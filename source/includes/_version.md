@@ -1,5 +1,7 @@
 # Changelog
 
+- 1.26.0 (2026-12-08)
+  - Add [Returns](#returns): `GET .../returns/` on securities (by ticker or cusip), accounts, models, households and investors, with `start`, `end`, `frequency` and, for portfolios, `management_fee`. Households and investors combine their accounts into one portfolio.
 - 1.25.0 (2026-11-30)
   - Add [Rate Limits](#rate-limits): every `/api/v1/` call and MCP message counts against 10 requests per second and 5,000 per hour per API user; a request over either answers `429` with a `Retry-After` header.
   - List pages hold at most 100 objects: a larger `page_size` returns pages of 100. See [Pagination](#pagination).
