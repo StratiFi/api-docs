@@ -58,3 +58,10 @@ For filtering, you need to include the desired attribute in the URL parameters. 
 **Filtering Fields** for that endpoint. For instance, if you want to list the accounts of the investor with ID 31 you can
 use
 `/api/v1/accounts/?investor=31`
+
+## Pagination
+
+List endpoints return their results a page at a time, with `count`, `total_pages` and the `next` and `previous`
+page URLs alongside `results`. Pages hold 20 objects by default; send `page_size` for up to 100, e.g.
+`/api/v1/accounts/?page_size=100`. A larger `page_size` returns pages of 100. Follow `next` until it is `null` to read
+every page, and see [Rate Limits](#rate-limits) for how to avoid reading every page when you only need a few objects.
