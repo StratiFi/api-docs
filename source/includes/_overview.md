@@ -22,7 +22,7 @@ The result of the operations is well described by standard HTTP response codes.
 | 403                | Forbidden -- The resource requested is hidden for administrators only.                                                       |
 | 404                | Not Found -- The specified resource could not be found.                                                                      |
 | 405                | Method Not Allowed -- You tried to access a uri with an invalid method.                                                      |
-| 429                | Too Many Requests -- You're making too many requests. Please allow some time for our server to serve your previous requests. |
+| 429                | Too Many Requests -- You went over a [rate limit](#rate-limits). Wait the seconds in the `Retry-After` header, then retry.     |
 | 500                | Internal Server Error -- We had a problem with our server. Try again later.                                                  |
 | 503                | Service Unavailable -- We're temporarily offline for maintenance. Please try again later.                                    |
 
@@ -57,3 +57,10 @@ For filtering, you need to include the desired attribute in the URL parameters. 
 **Filtering Fields** for that endpoint. For instance, if you want to list the accounts of the investor with ID 31 you can
 use
 `/api/v1/accounts/?investor=31`
+
+## Pagination
+
+List endpoints return their results a page at a time, with `count`, `total_pages` and the `next` and `previous`
+page URLs alongside `results`. Pages hold 20 objects by default; send `page_size` for up to 100, e.g.
+`/api/v1/accounts/?page_size=100`. A larger `page_size` returns pages of 100. Follow `next` until it is `null` to read
+every page, and see [Rate Limits](#rate-limits) for how to avoid reading every page when you only need a few objects.

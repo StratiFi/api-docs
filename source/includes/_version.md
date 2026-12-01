@@ -1,5 +1,8 @@
 # Changelog
 
+- 1.25.0 (2026-11-30)
+  - Add [Rate Limits](#rate-limits): every `/api/v1/` call and MCP message counts against 10 requests per second and 5,000 per hour per API user; a request over either answers `429` with a `Retry-After` header.
+  - List pages hold at most 100 objects: a larger `page_size` returns pages of 100. See [Pagination](#pagination).
 - 1.24.0 (2026-11-26)
   - Document `sync_status` and `sync_status_changed` on accounts, and [Holdings processing](#holdings-processing): a write with securities StratiFi does not know yet returns right away with the account `syncing` while they are identified in the background.
 - 1.23.1 (2026-11-23)
