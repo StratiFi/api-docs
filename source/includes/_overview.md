@@ -22,7 +22,7 @@ The result of the operations is well described by standard HTTP response codes.
 | 403                | Forbidden -- The resource requested is hidden for administrators only.                                                       |
 | 404                | Not Found -- The specified resource could not be found.                                                                      |
 | 405                | Method Not Allowed -- You tried to access a uri with an invalid method.                                                      |
-| 429                | Too Many Requests -- You're making too many requests. Please allow some time for our server to serve your previous requests. |
+| 429                | Too Many Requests -- You went over a [rate limit](#rate-limits). Wait the seconds in the `Retry-After` header, then retry.     |
 | 500                | Internal Server Error -- We had a problem with our server. Try again later.                                                  |
 | 503                | Service Unavailable -- We're temporarily offline for maintenance. Please try again later.                                    |
 
