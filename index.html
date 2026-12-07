@@ -321,6 +321,20 @@
                   <li>
                     <a href="#search-amp-filtering" class="toc-h2 toc-link" data-title="Search &amp; Filtering">Search &amp; Filtering</a>
                   </li>
+                  <li>
+                    <a href="#pagination" class="toc-h2 toc-link" data-title="Pagination">Pagination</a>
+                  </li>
+              </ul>
+          </li>
+          <li>
+            <a href="#rate-limits" class="toc-h1 toc-link" data-title="Rate Limits">Rate Limits</a>
+              <ul class="toc-list-h2">
+                  <li>
+                    <a href="#when-you-go-over-a-limit" class="toc-h2 toc-link" data-title="When you go over a limit">When you go over a limit</a>
+                  </li>
+                  <li>
+                    <a href="#staying-within-the-limits" class="toc-h2 toc-link" data-title="Staying within the limits">Staying within the limits</a>
+                  </li>
               </ul>
           </li>
           <li>
@@ -699,7 +713,7 @@ object(s) scope.</p>
 </tr>
 <tr>
 <td>429</td>
-<td>Too Many Requests -- You&#39;re making too many requests. Please allow some time for our server to serve your previous requests.</td>
+<td>Too Many Requests -- You went over a <a href="#rate-limits">rate limit</a>. Wait the seconds in the <code>Retry-After</code> header, then retry.</td>
 </tr>
 <tr>
 <td>500</td>
@@ -736,6 +750,84 @@ contains the ID of the investor that owns that account.</p>
 <strong>Filtering Fields</strong> for that endpoint. For instance, if you want to list the accounts of the investor with ID 31 you can
 use
 <code>/api/v1/accounts/?investor=31</code></p>
+<h2 id='pagination'>Pagination</h2>
+<p>List endpoints return their results a page at a time, with <code>count</code>, <code>total_pages</code> and the <code>next</code> and <code>previous</code>
+page URLs alongside <code>results</code>. Pages hold 20 objects by default; send <code>page_size</code> for up to 100, e.g.
+<code>/api/v1/accounts/?page_size=100</code>. A larger <code>page_size</code> returns pages of 100. Follow <code>next</code> until it is <code>null</code> to read
+every page, and see <a href="#rate-limits">Rate Limits</a> for how to avoid reading every page when you only need a few objects.</p>
+<h1 id='rate-limits'>Rate Limits</h1>
+<p>To keep the API fast for everyone, every call to <code>/api/v1/</code> counts against two fair-use limits:</p>
+
+<table><thead>
+<tr>
+<th>Limit</th>
+<th>Rate</th>
+<th>What it is for</th>
+</tr>
+</thead><tbody>
+<tr>
+<td>Burst</td>
+<td>10 requests per second</td>
+<td>Stops a runaway loop from flooding the API in a few seconds.</td>
+</tr>
+<tr>
+<td>Sustained</td>
+<td>5,000 requests per hour</td>
+<td>Leaves room for a full sync of a large book, several times an hour.</td>
+</tr>
+</tbody></table>
+
+<p>The limits are counted <strong>per API user</strong>: the StratiFi user the access token was issued to. All of that user&#39;s tokens
+share the same count, and so do the calls an AI assistant makes for them through StratiFi&#39;s MCP server (each MCP
+message is one request). Different users are counted separately.</p>
+
+<p>List pages also hold at most 100 objects; see <a href="#pagination">Pagination</a>.</p>
+<h2 id='when-you-go-over-a-limit'>When you go over a limit</h2>
+<blockquote>
+<p>A throttled request</p>
+</blockquote>
+<div class="highlight"><pre class="highlight http tab-http"><code><span class="k">HTTP</span><span class="o">/</span><span class="m">1.1</span> <span class="m">429</span> <span class="ne">Too Many Requests</span>
+<span class="na">Retry-After</span><span class="p">:</span> <span class="s">42</span>
+<span class="na">Content-Type</span><span class="p">:</span> <span class="s">application/json</span>
+
+<span class="p">{</span><span class="w">
+  </span><span class="nl">"error"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w">
+    </span><span class="nl">"reason"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Throttled"</span><span class="p">,</span><span class="w">
+    </span><span class="nl">"code"</span><span class="p">:</span><span class="w"> </span><span class="mi">429</span><span class="p">,</span><span class="w">
+    </span><span class="nl">"message"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Request was throttled. Expected available in 42 seconds."</span><span class="w">
+  </span><span class="p">}</span><span class="w">
+</span><span class="p">}</span><span class="w">
+</span></code></pre></div>
+<p>A request over either limit is not processed. It answers <code>429 Too Many Requests</code> with a <code>Retry-After</code> header: the
+number of seconds to wait before sending the next request. Wait at least that long, then retry the same request.</p>
+<h2 id='staying-within-the-limits'>Staying within the limits</h2>
+<blockquote>
+<p>Look up the accounts you track by your own identifier</p>
+</blockquote>
+<div class="highlight"><pre class="highlight shell tab-shell"><code><span class="c"># Once: store your system's id on the object when you create it (or later, with PATCH)</span>
+curl <span class="nt">-X</span> POST <span class="s2">"https://backend.stratifi.com/api/v1/accounts/"</span> <span class="se">\</span>
+  <span class="nt">-H</span> <span class="s2">"Authorization: Bearer </span><span class="nv">$TOKEN</span><span class="s2">"</span> <span class="nt">-H</span> <span class="s2">"Content-Type: application/json"</span> <span class="se">\</span>
+  <span class="nt">-d</span> <span class="s1">'{"name": "Smith IRA", "investor": 31, "external_id": "acct-48213"}'</span>
+
+<span class="c"># Every sync after that: one request per object, instead of paging the whole book</span>
+curl <span class="s2">"https://backend.stratifi.com/api/v1/accounts/?external_id=acct-48213"</span> <span class="se">\</span>
+  <span class="nt">-H</span> <span class="s2">"Authorization: Bearer </span><span class="nv">$TOKEN</span><span class="s2">"</span>
+</code></pre></div>
+<ul>
+<li><strong>Save your own identifier in <code>external_id</code>, then filter by it.</strong> Accounts, investors, households, models, advisors,
+teams and companies all take an <code>external_id</code>. Set it to the id the object has in your system when you create it,
+and look the object up with <code>?external_id=</code> (e.g. <code>/api/v1/accounts/?external_id=acct-48213</code>) rather than reading
+the entire book to find it. Combine it with the endpoint&#39;s other <strong>Filtering Fields</strong> to narrow a list further, e.g.
+<code>/api/v1/accounts/?investor=31</code> for one client&#39;s accounts.</li>
+<li><strong>Read only what changed.</strong> Re-read a full list only when you need to, rather than on every sync.</li>
+<li><strong>Use full pages when you do page.</strong> List endpoints return 20 objects per page by default and up to 100 with
+<code>page_size=100</code>; see <a href="#pagination">Pagination</a>.</li>
+<li><strong>Space requests out.</strong> Send requests one after another rather than in parallel bursts, and honor <code>Retry-After</code>
+when you get a <code>429</code>.</li>
+</ul>
+
+<p>If your integration needs more than these limits allow, contact us at
+<a class="link-primary" href="mailto:support@stratifi.com">support@stratifi.com</a>.</p>
 <h1 id='authorization'>Authorization</h1>
 <p>We use the OAuth 2.0 protocol with PKCE, an industry standard for authorization management.</p>
 
@@ -6248,6 +6340,12 @@ An advisor who is not a manager follows the same rules as in the StratiFi app:
 <p>Returns a <a href="#surveillance-exception-object-definition">surveillance exception object</a>, or <code>404</code> when it does not exist or is not visible to you.</p>
 <h1 id='changelog'>Changelog</h1>
 <ul>
+<li>1.25.0 (2026-11-30)
+
+<ul>
+<li>Add <a href="#rate-limits">Rate Limits</a>: every <code>/api/v1/</code> call and MCP message counts against 10 requests per second and 5,000 per hour per API user; a request over either answers <code>429</code> with a <code>Retry-After</code> header.</li>
+<li>List pages hold at most 100 objects: a larger <code>page_size</code> returns pages of 100. See <a href="#pagination">Pagination</a>.</li>
+</ul></li>
 <li>1.24.0 (2026-11-26)
 
 <ul>
