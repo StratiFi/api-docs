@@ -279,6 +279,19 @@ curl -X POST "https://backend.stratifi.com/api/v1/investors/" -H "Authorization:
 
 The objective and the time horizon are exclusive pairs: sending both halves in one request returns a `400`, and setting one clears the other.
 
+An `external_id` identifies one investor you created in your firm. Creating an investor with an `external_id` you already gave a live investor of the same firm (a prospect included) returns a `409`, and nothing is created. The error carries that investor's id in `existing_id`: [update it](#update-investor) instead. To move a client to another advisor, see [Moving Investors Between Advisors](#moving-investors-between-advisors); never create it again.
+
+```json
+{
+  "error": {
+    "reason": "InvestorAlreadyExists",
+    "code": 409,
+    "message": "An investor with this external_id already exists. PATCH /api/v1/investors/150/ instead of creating it again.",
+    "existing_id": 150
+  }
+}
+```
+
 **Response:** The new [investor object](#investor-object-definition).
 
 ## Update Investor
@@ -336,6 +349,37 @@ curl -X PUT "https://backend.stratifi.com/api/v1/investors/150/" -H "Authorizati
 | annual_income, annual_expenses, special_expenses, net_worth, liquid_net_worth, investable_assets, advisory_fee, tax_rate, tax_bracket | see [Investor Object](#investor-object-definition) | Optional |
 
 A prospect is reachable by id like a client, so it can be read, updated and deleted. Fields set from the client's paperwork by OperationsIQ cannot be changed through the API: sending a different value, or the other half of its exclusive pair, returns a `400` naming the field. Sending the stored value back is accepted.
+
+The `household` must belong to the investor's `advisor`. Omitting `household` keeps the current one; sending `"household": null` takes the investor out of its household.
+
+## Moving Investors Between Advisors
+
+> Move one investor out of its household to another advisor
+
+```shell
+curl -X PATCH "https://backend.stratifi.com/api/v1/investors/150/" -H "Authorization: Bearer {{ access-token }}" \
+  -d '{
+    "advisor": 2,
+    "household": null
+  }'
+```
+
+> Move a whole household and its investors to another advisor
+
+```shell
+curl -X PATCH "https://backend.stratifi.com/api/v1/households/11/" -H "Authorization: Bearer {{ access-token }}" \
+  -d '{
+    "advisor": 2
+  }'
+```
+
+When a client changes advisors, update it in place with one call. The investor keeps its history: accounts, check-ins, reviews, proposals, IPS, surveillance exceptions and goals follow it to the new advisor.
+
+- **A whole household:** [update the household](#update-household) with the new `advisor`. Every investor in it moves too.
+- **One investor in a household:** [update the investor](#update-investor) with the new `advisor` and `"household": null`, or with the id of a household of the new advisor. Sending only the new `advisor` returns a `400`, because the current household belongs to the previous advisor.
+- **An investor with no household:** update the investor with the new `advisor`.
+
+Never [create the investor](#create-investor) again under the new advisor: a second investor starts with none of the history, and an `external_id` you already used returns a `409` with the id to update.
 
 ## Investor Prism Aggregation
 
