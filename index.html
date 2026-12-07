@@ -491,6 +491,9 @@
                     <a href="#update-investor" class="toc-h2 toc-link" data-title="Update Investor">Update Investor</a>
                   </li>
                   <li>
+                    <a href="#moving-investors-between-advisors" class="toc-h2 toc-link" data-title="Moving Investors Between Advisors">Moving Investors Between Advisors</a>
+                  </li>
+                  <li>
                     <a href="#investor-prism-aggregation" class="toc-h2 toc-link" data-title="Investor Prism Aggregation">Investor Prism Aggregation</a>
                   </li>
               </ul>
@@ -689,6 +692,10 @@ object(s) scope.</p>
 <tr>
 <td>405</td>
 <td>Method Not Allowed -- You tried to access a uri with an invalid method.</td>
+</tr>
+<tr>
+<td>409</td>
+<td>Conflict -- The object already exists. Update the existing object instead of creating it again.</td>
 </tr>
 <tr>
 <td>429</td>
@@ -2900,6 +2907,8 @@ investor.</p>
 <td>Optional</td>
 </tr>
 </tbody></table>
+
+<p>Changing <code>advisor</code> moves the household and every investor in it, with their history, to the new advisor. See <a href="#moving-investors-between-advisors">Moving Investors Between Advisors</a>.</p>
 <h2 id='household-prism-aggregation'>Household Prism Aggregation</h2>
 <blockquote>
 <p>Household Prism Aggregation</p>
@@ -3545,6 +3554,16 @@ investor.</p>
 
 <p>The objective and the time horizon are exclusive pairs: sending both halves in one request returns a <code>400</code>, and setting one clears the other.</p>
 
+<p>An <code>external_id</code> identifies one investor you created in your firm. Creating an investor with an <code>external_id</code> you already gave a live investor of the same firm (a prospect included) returns a <code>409</code>, and nothing is created. The error carries that investor&#39;s id in <code>existing_id</code>: <a href="#update-investor">update it</a> instead. To move a client to another advisor, see <a href="#moving-investors-between-advisors">Moving Investors Between Advisors</a>; never create it again.</p>
+<div class="highlight"><pre class="highlight json tab-json"><code><span class="p">{</span><span class="w">
+  </span><span class="nl">"error"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w">
+    </span><span class="nl">"reason"</span><span class="p">:</span><span class="w"> </span><span class="s2">"InvestorAlreadyExists"</span><span class="p">,</span><span class="w">
+    </span><span class="nl">"code"</span><span class="p">:</span><span class="w"> </span><span class="mi">409</span><span class="p">,</span><span class="w">
+    </span><span class="nl">"message"</span><span class="p">:</span><span class="w"> </span><span class="s2">"An investor with this external_id already exists. PATCH /api/v1/investors/150/ instead of creating it again."</span><span class="p">,</span><span class="w">
+    </span><span class="nl">"existing_id"</span><span class="p">:</span><span class="w"> </span><span class="mi">150</span><span class="w">
+  </span><span class="p">}</span><span class="w">
+</span><span class="p">}</span><span class="w">
+</span></code></pre></div>
 <p><strong>Response:</strong> The new <a href="#investor-object-definition">investor object</a>.</p>
 <h2 id='update-investor'>Update Investor</h2>
 <blockquote>
@@ -3641,6 +3660,35 @@ investor.</p>
 </tbody></table>
 
 <p>A prospect is reachable by id like a client, so it can be read, updated and deleted. Fields set from the client&#39;s paperwork by OperationsIQ cannot be changed through the API: sending a different value, or the other half of its exclusive pair, returns a <code>400</code> naming the field. Sending the stored value back is accepted.</p>
+
+<p>The <code>household</code> must belong to the investor&#39;s <code>advisor</code>. Omitting <code>household</code> keeps the current one; sending <code>&quot;household&quot;: null</code> takes the investor out of its household.</p>
+<h2 id='moving-investors-between-advisors'>Moving Investors Between Advisors</h2>
+<blockquote>
+<p>Move one investor out of its household to another advisor</p>
+</blockquote>
+<div class="highlight"><pre class="highlight shell tab-shell"><code>curl <span class="nt">-X</span> PATCH <span class="s2">"https://backend.stratifi.com/api/v1/investors/150/"</span> <span class="nt">-H</span> <span class="s2">"Authorization: Bearer {{ access-token }}"</span> <span class="se">\</span>
+  <span class="nt">-d</span> <span class="s1">'{
+    "advisor": 2,
+    "household": null
+  }'</span>
+</code></pre></div>
+<blockquote>
+<p>Move a whole household and its investors to another advisor</p>
+</blockquote>
+<div class="highlight"><pre class="highlight shell tab-shell"><code>curl <span class="nt">-X</span> PATCH <span class="s2">"https://backend.stratifi.com/api/v1/households/11/"</span> <span class="nt">-H</span> <span class="s2">"Authorization: Bearer {{ access-token }}"</span> <span class="se">\</span>
+  <span class="nt">-d</span> <span class="s1">'{
+    "advisor": 2
+  }'</span>
+</code></pre></div>
+<p>When a client changes advisors, update it in place with one call. The investor keeps its history: accounts, check-ins, reviews, proposals, IPS, surveillance exceptions and goals follow it to the new advisor.</p>
+
+<ul>
+<li><strong>A whole household:</strong> <a href="#update-household">update the household</a> with the new <code>advisor</code>. Every investor in it moves too.</li>
+<li><strong>One investor in a household:</strong> <a href="#update-investor">update the investor</a> with the new <code>advisor</code> and <code>&quot;household&quot;: null</code>, or with the id of a household of the new advisor. Sending only the new <code>advisor</code> returns a <code>400</code>, because the current household belongs to the previous advisor.</li>
+<li><strong>An investor with no household:</strong> update the investor with the new <code>advisor</code>.</li>
+</ul>
+
+<p>Never <a href="#create-investor">create the investor</a> again under the new advisor: a second investor starts with none of the history, and an <code>external_id</code> you already used returns a <code>409</code> with the id to update.</p>
 <h2 id='investor-prism-aggregation'>Investor Prism Aggregation</h2>
 <blockquote>
 <p>Investor Prism Aggregation</p>
