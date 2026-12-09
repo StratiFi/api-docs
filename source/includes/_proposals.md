@@ -137,7 +137,7 @@ curl "https://backend.stratifi.com/api/v1/proposals/?investor=50211&status=compl
 
 -request-url: `/proposals/`
 
-Lists show each proposal without its portfolios and analytics, in the shape it has while pending. IPS documents
+Lists show each proposal without its portfolios and analytics, in the shape it has while pending. [IPS documents](#investment-policy-statements)
 are not proposals and are not listed.
 
 **Filtering Fields**
