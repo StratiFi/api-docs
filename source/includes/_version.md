@@ -1,5 +1,7 @@
 # Changelog
 
+- 1.31.0 (2026-12-09)
+  - Add [Investment Policy Statements](#investment-policy-statements): `POST /ips/` answers `201` with the IPS right away (no analytics run), taking a proposal's fields with an IPS template plus `ips_investment_objective` and `ips_account_objectives`. `GET /ips/<id>/` returns the portfolios, the snapshots of the target accounts and recommended models, the stated objectives, the investor's risk tolerance and the template's effective content. The list filters by `investor` and creation date.
 - 1.30.0 (2026-12-09)
   - Add [Proposals](#proposals): `POST /proposals/` answers `202` with the proposal's id while its analytics run in the background; poll `GET /proposals/<id>/` until it is `complete` (everything the proposal report is built from, with the template's effective content) or `failed` (`reason` and `error`). Holdings name accounts and models by id and securities by id, ticker or CUSIP. The list filters by `investor`, `status` and creation date.
 - 1.29.0 (2026-12-09)
