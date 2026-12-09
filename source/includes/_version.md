@@ -1,5 +1,8 @@
 # Changelog
 
+- 1.28.0 (2026-12-09)
+  - Add [Acting for an Advisor](#acting-for-an-advisor): resources that are an advisor's work act for one advisor, with that advisor's permissions and visibility. An advisor's token acts for itself; an API user names the advisor with `advisor_id` (`400` when missing, `404` when out of reach).
+  - Add [Reports](#reports): `/proposal-reports/` and `/ips-reports/` to list, get, update (`name`, `settings`, and `status` between `draft` and `archived`) and delete the reports made in the app, filtered by `investor`, `status` and creation date. A published or reviewed report is read-only (`409`); PDF and signature fields can't be written (`400`).
 - 1.27.0 (2026-12-09)
   - Add [Analytics](#analytics): `GET .../analytics/` on securities (by ticker or cusip), accounts, models, households and investors, and `POST /analytics/` for up to 1,000 holdings by ticker or cusip that are not saved in StratiFi (the `read` scope is enough). Summary metrics against a benchmark (`SPY` by default), monthly and yearly returns, cumulative values and a burndown, with `start`, `end`, `benchmark_ticker` or `benchmark_cusip`, `rebalance_period`, `starting_value`, `yearly_withdrawal_rate` and, for portfolios and holdings, `management_fee`. Nothing is stored; returns and analytics share a compute limit of 1,000 calls per hour.
 - 1.26.0 (2026-12-08)
