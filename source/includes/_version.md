@@ -1,5 +1,7 @@
 # Changelog
 
+- 1.27.0 (2026-12-09)
+  - Add [Analytics](#analytics): `GET .../analytics/` on securities (by ticker or cusip), accounts, models, households and investors, and `POST /analytics/` for up to 1,000 holdings by ticker or cusip that are not saved in StratiFi (the `read` scope is enough). Summary metrics against a benchmark (`SPY` by default), monthly and yearly returns, cumulative values and a burndown, with `start`, `end`, `benchmark_ticker` or `benchmark_cusip`, `rebalance_period`, `starting_value`, `yearly_withdrawal_rate` and, for portfolios and holdings, `management_fee`. Nothing is stored; returns and analytics share a compute limit of 1,000 calls per hour.
 - 1.26.0 (2026-12-08)
   - Add [Returns](#returns): `GET .../returns/` on securities (by ticker or cusip), accounts, models, households and investors, with `start`, `end`, `frequency` and, for portfolios, `management_fee`. Households and investors combine their accounts into one portfolio.
 - 1.25.0 (2026-11-30)
