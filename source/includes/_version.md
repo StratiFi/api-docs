@@ -1,5 +1,7 @@
 # Changelog
 
+- 1.29.0 (2026-12-09)
+  - Add [Templates](#templates): `/templates/` to list, get, create, update and delete the firm's proposal and IPS templates, plus `approve` (managers only), `archive`, `unarchive` and `GET /templates/schema/`, the JSON Schema of their content. `content` is always the effective content (the type's default sections when the template has none) and is checked against the schema on write; lists leave out `content` and `settings`. `type` can't change, and a template a proposal uses can't be deleted (`409`).
 - 1.28.0 (2026-12-09)
   - Add [Acting for an Advisor](#acting-for-an-advisor): resources that are an advisor's work act for one advisor, with that advisor's permissions and visibility. An advisor's token acts for itself; an API user names the advisor with `advisor_id` (`400` when missing, `404` when out of reach).
   - Add [Reports](#reports): `/proposal-reports/` and `/ips-reports/` to list, get, update (`name`, `settings`, and `status` between `draft` and `archived`) and delete the reports made in the app, filtered by `investor`, `status` and creation date. A published or reviewed report is read-only (`409`); PDF and signature fields can't be written (`400`).
