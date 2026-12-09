@@ -1,6 +1,6 @@
 # Acting for an Advisor
 
-Some resources only exist as an advisor's work: [proposal and IPS reports](#reports) and [templates](#templates). A call to them always acts as one advisor,
+Some resources only exist as an advisor's work: [proposal and IPS reports](#reports), [templates](#templates) and [proposals](#proposals). A call to them always acts as one advisor,
 and runs with that advisor's permissions and visibility, exactly as in the StratiFi app.
 
 - **An advisor's token** acts as that advisor. Any `advisor_id` it sends is ignored.
