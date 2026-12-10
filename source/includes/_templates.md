@@ -246,6 +246,6 @@ curl -X POST "https://backend.stratifi.com/api/v1/templates/4131/approve/" \
 |-----------|----------------------------------------------------------------|--------------------------------------------------|
 | approve   | Publishes the template and records who approved it and when    | Managers                                         |
 | archive   | Moves the template to `archived`                               | Managers; advisors for their own templates when the firm lets advisors create templates |
-| unarchive | Moves the template back to `published`                         | Managers; advisors for their own templates when the firm lets advisors create templates |
+| unarchive | For a manager, moves the template back to `published`. For anyone else, moves it back to `draft` and clears its approval, so a manager must approve it again | Managers; advisors for their own templates when the firm lets advisors create templates |
 
 **Response:** the [template object](#template-object-definition) in its new status.
