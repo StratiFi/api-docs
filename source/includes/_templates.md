@@ -5,8 +5,10 @@ The firm's proposal and IPS templates: the sections a proposal or an IPS report 
 - Every call [acts for an advisor](#acting-for-an-advisor): an API user sends `advisor_id`, except for
   `GET /templates/schema/`, which needs none.
 - The app's rules apply unchanged. A manager sees and changes every template of the firm. An advisor sees their own
-  templates and the published ones, creates templates only when the firm allows it (they start as drafts), and
-  changes only their own drafts. Only a manager approves.
+  templates and the published ones. An advisor who is not a manager creates, changes, deletes, archives and
+  unarchives templates only when the firm lets advisors create templates, and then only the ones they created; their
+  new templates start as drafts. Of those actions, only editing (`PUT` or `PATCH`) is limited to drafts. Only a
+  manager approves.
 - A template a proposal uses can't be deleted (`409`).
 - Scopes: `read` to list, get and read the schema, `write` for everything else.
 
@@ -87,7 +89,7 @@ whose content does not match it answers `400` with the problems listed by sectio
 | Status | When                                                                                                    |
 |--------|---------------------------------------------------------------------------------------------------------|
 | 400    | A field is invalid, `content` does not match the schema, or `type` changes on update; see also [acting for an advisor](#acting-for-an-advisor) |
-| 403    | The advisor may not create templates, change this template (not theirs, or no longer a draft) or approve; see also [acting for an advisor](#acting-for-an-advisor) |
+| 403    | The advisor is not a manager and: the firm does not let advisors create templates; the template is not one they created; they edit a template that is no longer a draft; or they approve; see also [acting for an advisor](#acting-for-an-advisor) |
 | 404    | The template does not exist or is not visible to the advisor                                            |
 | 409    | Delete only: a proposal uses the template                                                               |
 
@@ -213,7 +215,7 @@ curl -X PATCH "https://backend.stratifi.com/api/v1/templates/4127/" \
 -request-url: `/templates/<id>/`
 
 Takes the same fields as create; `type` can't change. A manager changes any template of the firm; an advisor only
-their own drafts.
+their own drafts, and only when the firm lets advisors create templates.
 
 **Response:** the updated [template object](#template-object-definition).
 
@@ -223,7 +225,8 @@ their own drafts.
 
 -request-url: `/templates/<id>/`
 
-Answers `204`, or `409` when a proposal uses the template.
+A manager deletes any template of the firm; an advisor deletes their own templates in any status, when the firm lets
+advisors create templates. Answers `204`, or `409` when a proposal uses the template.
 
 ## Approve, archive and unarchive
 
