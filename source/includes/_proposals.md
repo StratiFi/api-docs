@@ -11,6 +11,8 @@ proposal moves from `pending` through `processing` to `complete` or `failed`. Re
 - The app's rules apply unchanged: proposals must be enabled for the firm and for the advisor, and the investor, the
   accounts, the models, the securities and the template are those the advisor sees.
 - Scopes: `read` to list and get, `write` to create.
+- Creating a proposal also counts against the compute limit of 1,000 calls per hour per API user that
+  [analytics](#analytics) and [returns](#returns) share, on top of the [rate limits](#rate-limits).
 
 ## Proposal object definition
 
@@ -51,13 +53,12 @@ proposal moves from `pending` through `processing` to `complete` or `failed`. Re
     "constrained_end": "2025-11-30",
     "returns_date_constraints": {…},
     "starting_value": 250000.0,
-    "yearly_withdrawal_rate": 0.05,
+    "yearly_withdrawal_rate": 0.0,
     "target": {"id": 30163, "name": "Joint brokerage", "investor": 50211, "positions": [...], "risk": {...}, …},
     "target_label": "Current portfolio",
     "target_management_fee": 0.01,
     "target_rebalance_period": "",
-    "target_total_value": 248112.4,
-    "target_breakdown": {…},
+    "target_breakdown": false,
     "target_analytics": {"summary": {...}, "returns": {"monthly": [...], "yearly": [...]}, "cumulatives": [...], "burndown": {...}, …},
     "recommended": {…},
     "recommended_label": "Balanced 60/40",
@@ -97,8 +98,9 @@ proposal moves from `pending` through `processing` to `complete` or `failed`. Re
 
 Once `complete`, the proposal also holds, for each of `target`, `recommended` and `benchmark`: the portfolio with its
 positions and scores, its `_analytics` (the same `summary`, `returns`, `cumulatives` and `burndown` as
-[Analytics](#analytics)), `_management_fee`, `_rebalance_period` and `_total_value`; plus `constrained_start` and
-`constrained_end` (the period the return histories allow), `returns_date_constraints`, `target_breakdown`,
+[Analytics](#analytics)), `_management_fee` and `_rebalance_period`; `recommended_total_value` and
+`benchmark_total_value` (there is no `target_total_value`); plus `constrained_start` and
+`constrained_end` (the period the return histories allow), `returns_date_constraints`, `target_breakdown` (a boolean),
 `portfolio_strategy_model_flags`, `document_list`, `disclosure` and `source`. Nested investors are reduced to their id.
 
 A failed proposal is not retried: create a new one.
@@ -107,9 +109,10 @@ A failed proposal is not retried: create a new one.
 
 | Status | When                                                                                                    |
 |--------|---------------------------------------------------------------------------------------------------------|
-| 400    | A field is invalid; a holding names no visible security (one error under `securities` lists every unknown ticker and CUSIP); an account is not the investor's or their household's; the template is not a proposal template of the firm, or the firm has no published proposal template; see also [acting for an advisor](#acting-for-an-advisor) |
+| 400    | A field is invalid (see the [request parameters](#create-proposal)); `start` is in the future or not before `end`; a portfolio has more than 300 items; a holding names no visible security (one error under `securities` lists every unknown ticker and CUSIP); an account is not the investor's or their household's; the template is not a proposal template of the firm, or the firm has no published proposal template; see also [acting for an advisor](#acting-for-an-advisor) |
 | 403    | Proposals are not enabled for the firm or the advisor; see also [acting for an advisor](#acting-for-an-advisor) |
 | 404    | The proposal, or the `investor` (on create or as a filter), does not exist or is not visible to the advisor |
+| 429    | Too many calls in a short time, or creates over the compute limit; retry after the `Retry-After` seconds |
 
 ## List proposals
 
@@ -208,14 +211,14 @@ HTTP/1.1 202 Accepted
 | Parameter                     | Type        |                                                                                      |
 |-------------------------------|-------------|--------------------------------------------------------------------------------------|
 | investor                      | int         | Required. Id of the investor or prospect the proposal is for                         |
-| target                        | item list   | Required. The current portfolio                                                      |
-| recommended                   | item list   | Optional. The recommended portfolio                                                  |
-| benchmark                     | item list   | Optional. The benchmark; `SPY` when none is sent                                     |
-| start                         | date        | Required. First day of the analysis                                                  |
+| target                        | item list   | Required. The current portfolio, 1 to 300 items                                      |
+| recommended                   | item list   | Optional. The recommended portfolio, 1 to 300 items                                  |
+| benchmark                     | item list   | Optional. The benchmark, 1 to 300 items; `SPY` when none is sent                     |
+| start                         | date        | Required. First day of the analysis; not in the future, and before `end`             |
 | end                           | date        | Optional. Last day of the analysis; the end of last month by default                 |
-| starting_value                | number      | Required. Starting dollar value                                                      |
-| yearly_withdrawal_rate        | number      | Optional. Yearly withdrawal for the burndown, as a decimal fraction (`0.04` is 4%). Defaults to `0.05` |
-| target_management_fee, recommended_management_fee, benchmark_management_fee | number | Optional. Annual fee, as a decimal fraction (`0.01` is 1%) |
+| starting_value                | number      | Required. Starting dollar value, greater than `0`                                    |
+| yearly_withdrawal_rate        | number      | Optional. Yearly withdrawal for the burndown, as a decimal fraction from `0` to `1` (`0.04` is 4%). Defaults to `0`: no withdrawal |
+| target_management_fee, recommended_management_fee, benchmark_management_fee | number | Optional. Annual fee, as a decimal fraction from `0` to `1` (`0.01` is 1%). Defaults to `0` |
 | target_rebalance_period, recommended_rebalance_period, benchmark_rebalance_period | string | Optional. `daily`, `monthly`, `quarterly`, `semi-annually` or `yearly`; empty for buy and hold |
 | template                      | int         | Optional. Id of a proposal [template](#templates) of the firm; the firm's default proposal template when none is sent |
 
