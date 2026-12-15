@@ -1,11 +1,12 @@
 # Rate Limits
 
-To keep the API fast for everyone, every call to `/api/v1/` counts against two fair-use limits:
+To keep the API fast for everyone, every call to `/api/v1/` counts against two fair-use limits, and return series add a third:
 
 | Limit     | Rate                   | What it is for                                                   |
 |-----------|------------------------|------------------------------------------------------------------|
 | Burst     | 10 requests per second | Stops a runaway loop from flooding the API in a few seconds.     |
 | Sustained | 5,000 requests per hour | Leaves room for a full sync of a large book, several times an hour. |
+| Returns   | 1,000 requests per hour | Counts only the `.../returns/` calls, on top of the two above.      |
 
 The limits are counted **per API user**: the StratiFi user the access token was issued to. All of that user's tokens
 share the same count, and so do the calls an AI assistant makes for them through StratiFi's MCP server (each MCP
@@ -31,7 +32,7 @@ Content-Type: application/json
 }
 ```
 
-A request over either limit is not processed. It answers `429 Too Many Requests` with a `Retry-After` header: the
+A request over any limit is not processed. It answers `429 Too Many Requests` with a `Retry-After` header: the
 number of seconds to wait before sending the next request. Wait at least that long, then retry the same request.
 
 ## Staying within the limits

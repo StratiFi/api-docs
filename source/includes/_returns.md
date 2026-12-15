@@ -34,8 +34,8 @@ The return series of a security, or of a portfolio (an account, a model, a house
 
 | Parameter      | Description                                                                                                                   |
 |----------------|-------------------------------------------------------------------------------------------------------------------------------|
-| start          | First date (`YYYY-MM-DD`). Defaults to the start of the PRISM analysis window                                                 |
-| end            | Last date (`YYYY-MM-DD`). Defaults to the end of the PRISM analysis window                                                    |
+| start          | First date (`YYYY-MM-DD`). Defaults to the start of the PRISM analysis window. A custom security defaults to its whole history |
+| end            | Last date (`YYYY-MM-DD`). Defaults to the end of the PRISM analysis window. A custom security defaults to its whole history   |
 | frequency      | `daily` or `monthly` (default)                                                                                                |
 | management_fee | Portfolios only. Annual fee deducted from the returns, as a decimal fraction (`0.01` is 1%). Defaults to `0`: gross of fees |
 
@@ -46,7 +46,7 @@ The return series of a security, or of a portfolio (an account, a model, a house
 | 400    | A query parameter is invalid, or `start` is after `end`     |
 | 404    | The security or portfolio does not exist or is not visible  |
 | 422    | The portfolio holds no positions with a value               |
-| 429    | Too many calls in a short time; retry later                 |
+| 429    | Too many calls; returns calls are also limited to 1,000 per hour per API user |
 | 502    | Market data is unavailable; retry later                     |
 
 ## Get security returns
