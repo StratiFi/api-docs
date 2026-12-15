@@ -601,6 +601,32 @@
               </ul>
           </li>
           <li>
+            <a href="#returns" class="toc-h1 toc-link" data-title="Returns">Returns</a>
+              <ul class="toc-list-h2">
+                  <li>
+                    <a href="#query-parameters" class="toc-h2 toc-link" data-title="Query Parameters">Query Parameters</a>
+                  </li>
+                  <li>
+                    <a href="#errors" class="toc-h2 toc-link" data-title="Errors">Errors</a>
+                  </li>
+                  <li>
+                    <a href="#get-security-returns" class="toc-h2 toc-link" data-title="Get security returns">Get security returns</a>
+                  </li>
+                  <li>
+                    <a href="#get-account-returns" class="toc-h2 toc-link" data-title="Get account returns">Get account returns</a>
+                  </li>
+                  <li>
+                    <a href="#get-model-returns" class="toc-h2 toc-link" data-title="Get model returns">Get model returns</a>
+                  </li>
+                  <li>
+                    <a href="#get-household-returns" class="toc-h2 toc-link" data-title="Get household returns">Get household returns</a>
+                  </li>
+                  <li>
+                    <a href="#get-investor-returns" class="toc-h2 toc-link" data-title="Get investor returns">Get investor returns</a>
+                  </li>
+              </ul>
+          </li>
+          <li>
             <a href="#surveillance-exceptions" class="toc-h1 toc-link" data-title="Surveillance Exceptions">Surveillance Exceptions</a>
               <ul class="toc-list-h2">
                   <li>
@@ -756,7 +782,7 @@ page URLs alongside <code>results</code>. Pages hold 20 objects by default; send
 <code>/api/v1/accounts/?page_size=100</code>. A larger <code>page_size</code> returns pages of 100. Follow <code>next</code> until it is <code>null</code> to read
 every page, and see <a href="#rate-limits">Rate Limits</a> for how to avoid reading every page when you only need a few objects.</p>
 <h1 id='rate-limits'>Rate Limits</h1>
-<p>To keep the API fast for everyone, every call to <code>/api/v1/</code> counts against two fair-use limits:</p>
+<p>To keep the API fast for everyone, every call to <code>/api/v1/</code> counts against two fair-use limits, and return series add a third:</p>
 
 <table><thead>
 <tr>
@@ -774,6 +800,11 @@ every page, and see <a href="#rate-limits">Rate Limits</a> for how to avoid read
 <td>Sustained</td>
 <td>5,000 requests per hour</td>
 <td>Leaves room for a full sync of a large book, several times an hour.</td>
+</tr>
+<tr>
+<td>Returns</td>
+<td>1,000 requests per hour</td>
+<td>Counts only the <code>.../returns/</code> calls, on top of the two above.</td>
 </tr>
 </tbody></table>
 
@@ -798,7 +829,7 @@ message is one request). Different users are counted separately.</p>
   </span><span class="p">}</span><span class="w">
 </span><span class="p">}</span><span class="w">
 </span></code></pre></div>
-<p>A request over either limit is not processed. It answers <code>429 Too Many Requests</code> with a <code>Retry-After</code> header: the
+<p>A request over any limit is not processed. It answers <code>429 Too Many Requests</code> with a <code>Retry-After</code> header: the
 number of seconds to wait before sending the next request. Wait at least that long, then retry the same request.</p>
 <h2 id='staying-within-the-limits'>Staying within the limits</h2>
 <blockquote>
@@ -6018,6 +6049,147 @@ An advisor who is not a manager follows the same rules as in the StratiFi app:
 <p>-request-type: GET</p>
 
 <p>-request-url: <code>/securities/cusip/&lt;cusip&gt;</code></p>
+<h1 id='returns'>Returns</h1>
+<p>The return series of a security, or of a portfolio (an account, a model, a household or an investor), over a date range. Every resource answers <code>GET .../returns/</code> with the same query parameters and the same response.</p>
+
+<ul>
+<li>A security is looked up by ticker or cusip, as in <a href="#securities">Securities</a>, and only the securities you can see are found.</li>
+<li>A portfolio is looked up by id, and only the portfolios you can see are found. Its returns are computed from its current holdings.</li>
+<li>A household or an investor combines the accounts its aggregated PRISM score covers (excluded accounts are left out) into one portfolio.</li>
+</ul>
+
+<blockquote>
+<p>Returns Object</p>
+</blockquote>
+<div class="highlight"><pre class="highlight shell tab-shell"><code><span class="o">{</span>
+    <span class="s2">"identifier"</span>: <span class="o">{</span><span class="s2">"type"</span>: <span class="s2">"account"</span>, <span class="s2">"id"</span>: 30163<span class="o">}</span>,
+    <span class="s2">"frequency"</span>: <span class="s2">"monthly"</span>,
+    <span class="s2">"start"</span>: <span class="s2">"2024-01-31"</span>,
+    <span class="s2">"end"</span>: <span class="s2">"2024-03-29"</span>,
+    <span class="s2">"data"</span>: <span class="o">[</span>
+        <span class="o">[</span><span class="s2">"2024-01-31"</span>, 0.0123],
+        <span class="o">[</span><span class="s2">"2024-02-29"</span>, <span class="nt">-0</span>.0041],
+        <span class="o">[</span><span class="s2">"2024-03-29"</span>, 0.0217]
+    <span class="o">]</span>
+<span class="o">}</span>
+</code></pre></div>
+<table><thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead><tbody>
+<tr>
+<td>identifier</td>
+<td>object</td>
+<td>What the series is of: <code>{&quot;type&quot;: &quot;security&quot;, &quot;ticker&quot;, &quot;cusip&quot;}</code>, or <code>{&quot;type&quot;, &quot;id&quot;}</code> with type <code>account</code>, <code>model_portfolio</code>, <code>household</code> or <code>investor</code></td>
+</tr>
+<tr>
+<td>frequency</td>
+<td>string</td>
+<td><code>daily</code> or <code>monthly</code></td>
+</tr>
+<tr>
+<td>start</td>
+<td>date</td>
+<td>First date the series holds; later than the one asked for when the history is shorter</td>
+</tr>
+<tr>
+<td>end</td>
+<td>date</td>
+<td>Last date the series holds</td>
+</tr>
+<tr>
+<td>data</td>
+<td>array</td>
+<td><code>[date, return]</code> pairs, oldest first; each return is a decimal fraction (<code>0.0123</code> is 1.23%)</td>
+</tr>
+</tbody></table>
+<h3 id='query-parameters'>Query Parameters</h3>
+<table><thead>
+<tr>
+<th>Parameter</th>
+<th>Description</th>
+</tr>
+</thead><tbody>
+<tr>
+<td>start</td>
+<td>First date (<code>YYYY-MM-DD</code>). Defaults to the start of the PRISM analysis window. A custom security defaults to its whole history</td>
+</tr>
+<tr>
+<td>end</td>
+<td>Last date (<code>YYYY-MM-DD</code>). Defaults to the end of the PRISM analysis window. A custom security defaults to its whole history</td>
+</tr>
+<tr>
+<td>frequency</td>
+<td><code>daily</code> or <code>monthly</code> (default)</td>
+</tr>
+<tr>
+<td>management_fee</td>
+<td>Portfolios only. Annual fee deducted from the returns, as a decimal fraction (<code>0.01</code> is 1%). Defaults to <code>0</code>: gross of fees</td>
+</tr>
+</tbody></table>
+<h3 id='errors'>Errors</h3>
+<table><thead>
+<tr>
+<th>Status</th>
+<th>When</th>
+</tr>
+</thead><tbody>
+<tr>
+<td>400</td>
+<td>A query parameter is invalid, or <code>start</code> is after <code>end</code></td>
+</tr>
+<tr>
+<td>404</td>
+<td>The security or portfolio does not exist or is not visible</td>
+</tr>
+<tr>
+<td>422</td>
+<td>The portfolio holds no positions with a value</td>
+</tr>
+<tr>
+<td>429</td>
+<td>Too many calls; returns calls are also limited to 1,000 per hour per API user</td>
+</tr>
+<tr>
+<td>502</td>
+<td>Market data is unavailable; retry later</td>
+</tr>
+</tbody></table>
+<h2 id='get-security-returns'>Get security returns</h2>
+<blockquote>
+<p>Get security returns</p>
+</blockquote>
+<div class="highlight"><pre class="highlight shell tab-shell"><code>curl <span class="s2">"https://backend.stratifi.com/api/v1/securities/ticker/VFIAX/returns/?start=2024-01-01&amp;frequency=monthly"</span> <span class="se">\</span>
+  <span class="nt">-H</span> <span class="s2">"Authorization: Bearer {{ access-token }}"</span>
+</code></pre></div>
+<p>-request-type: GET</p>
+
+<p>-request-url: <code>/securities/ticker/&lt;ticker&gt;/returns/</code> or <code>/securities/cusip/&lt;cusip&gt;/returns/</code></p>
+<h2 id='get-account-returns'>Get account returns</h2>
+<blockquote>
+<p>Get account returns</p>
+</blockquote>
+<div class="highlight"><pre class="highlight shell tab-shell"><code>curl <span class="s2">"https://backend.stratifi.com/api/v1/accounts/30163/returns/?start=2024-01-01&amp;management_fee=0.01"</span> <span class="se">\</span>
+  <span class="nt">-H</span> <span class="s2">"Authorization: Bearer {{ access-token }}"</span>
+</code></pre></div>
+<p>-request-type: GET</p>
+
+<p>-request-url: <code>/accounts/&lt;id&gt;/returns/</code></p>
+<h2 id='get-model-returns'>Get model returns</h2>
+<p>-request-type: GET</p>
+
+<p>-request-url: <code>/models/&lt;id&gt;/returns/</code></p>
+<h2 id='get-household-returns'>Get household returns</h2>
+<p>-request-type: GET</p>
+
+<p>-request-url: <code>/households/&lt;id&gt;/returns/</code></p>
+<h2 id='get-investor-returns'>Get investor returns</h2>
+<p>-request-type: GET</p>
+
+<p>-request-url: <code>/investors/&lt;id&gt;/returns/</code></p>
 <h1 id='surveillance-exceptions'>Surveillance Exceptions</h1>
 <p>Surveillance exceptions are the monitoring alerts StratiFi raises on accounts, investors and households: drift, share class, cash concentration, portfolio concentration, trading activity and IPS drift. They are <strong>read-only</strong> through the API.</p>
 
@@ -6340,6 +6512,11 @@ An advisor who is not a manager follows the same rules as in the StratiFi app:
 <p>Returns a <a href="#surveillance-exception-object-definition">surveillance exception object</a>, or <code>404</code> when it does not exist or is not visible to you.</p>
 <h1 id='changelog'>Changelog</h1>
 <ul>
+<li>1.26.0 (2026-12-08)
+
+<ul>
+<li>Add <a href="#returns">Returns</a>: <code>GET .../returns/</code> on securities (by ticker or cusip), accounts, models, households and investors, with <code>start</code>, <code>end</code>, <code>frequency</code> and, for portfolios, <code>management_fee</code>. Households and investors combine their accounts into one portfolio.</li>
+</ul></li>
 <li>1.25.0 (2026-11-30)
 
 <ul>
