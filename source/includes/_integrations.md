@@ -43,6 +43,8 @@ You see the same integrations as in the StratiFi app, and the disabled ones too:
 ```shell
 {
     "id": 90211,
+    "trigger": "scheduled",
+    "triggered_by": null,
     "status": "succeeded",
     "started_at": "2026-12-23T08:55:01Z",
     "finished_at": "2026-12-23T08:56:23.500000Z",
@@ -61,6 +63,8 @@ You see the same integrations as in the StratiFi app, and the disabled ones too:
 | Name                  | Type     | Description                                                                                   |
 |-----------------------|----------|-----------------------------------------------------------------------------------------------|
 | id                    | int      | Run ID                                                                                        |
+| trigger               | string   | What started the run, one of [these triggers](#integration-run-triggers)                      |
+| triggered_by          | string   | Name of the person who started the run, or `StratiFi Support`; `null` when no person did, or when it is not known |
 | status                | string   | One of [these statuses](#integration-run-statuses)                                            |
 | started_at            | datetime | When the run started                                                                          |
 | finished_at           | datetime | When it finished; `null` while it is running, and for a run that never reported its end       |
@@ -69,6 +73,16 @@ You see the same integrations as in the StratiFi app, and the disabled ones too:
 | counts                | object   | Records per kind of object and [action](#integration-run-actions). A kind the run did not touch is left out |
 | failed_stage          | string   | Where a failed run stopped: `request`, `wait`, `pre_sync`, `fetch`, `prepare`, `process` or `post_sync`; empty when it is not known |
 | error_kind            | string   | Why a run failed or was skipped, for example `auth`, `rate_limit`, `network`, `http_5xx`, `batch_not_ready`, `cooldown` or `abandoned`. New values can be added |
+
+### Integration run triggers
+
+| trigger   | Description                                                      |
+|-----------|------------------------------------------------------------------|
+| scheduled | The regular sync of the integration                              |
+| manual    | Started by StratiFi Support                                      |
+| connected | The first sync, started when the integration was connected       |
+| client    | Started by a client who linked their accounts                    |
+| backfill  | Loads transactions of past months                                |
 
 ### Integration run statuses
 
@@ -177,6 +191,7 @@ Returns the [runs](#integration-run-object-definition) newest first, paginated l
 | Name                          | Type     | Description                                      |
 |-------------------------------|----------|--------------------------------------------------|
 | status                        | string   | `running`, `succeeded`, `failed` or `skipped`    |
+| trigger                       | string   | One of the [triggers](#integration-run-triggers) |
 | started_after, started_before | datetime | Started at or after / at or before (ISO 8601)    |
 
-An unknown `status` is rejected with a `400`.
+An unknown `status` or `trigger` is rejected with a `400`.
