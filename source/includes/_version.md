@@ -1,5 +1,7 @@
 # Changelog
 
+- 1.27.0 (unreleased)
+  - Add [Custom Securities](#custom-securities): list your firm's custom securities, create one and update its basic info (`GET` and `POST /securities/custom/`, `PATCH /securities/{ticker|cusip}/<value>/`), with the app's permissions. Type, subtype and sector are sent by name.
 - 1.26.0 (2026-12-08)
   - Add [Returns](#returns): `GET .../returns/` on securities (by ticker or cusip), accounts, models, households and investors, with `start`, `end`, `frequency` and, for portfolios, `management_fee`. Households and investors combine their accounts into one portfolio.
 - 1.25.0 (2026-11-30)
