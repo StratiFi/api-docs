@@ -117,7 +117,7 @@ curl "https://backend.stratifi.com/api/v1/securities/cusip/02079K305" \
 
 ## Custom Securities
 
-Custom securities are the securities your firm creates in StratiFi, such as a private fund or a firm strategy. Through the API you can list them, create one and update its basic info. Returns and underlying holdings are not set here yet.
+Custom securities are the securities your firm creates in StratiFi, such as a private fund or a firm strategy. Through the API you can list them, create one, update its basic info and set its returns. Underlying holdings are not set here yet.
 
 The rules are the StratiFi app's:
 
@@ -232,4 +232,95 @@ curl -X PATCH "https://backend.stratifi.com/api/v1/securities/ticker/CX_HRDI/" \
 Only the fields you send change. The fields are the ones of [create](#create-a-custom-security); sending a different `ticker` answers `400`, since a ticker cannot change.
 
 **Response:** `200` with the updated [security object](#securities).
+
+### Set custom security returns
+
+> Replace the whole series
+
+```shell
+curl -X POST "https://backend.stratifi.com/api/v1/securities/ticker/CX_HRDI/returns/" \
+  -H "Authorization: Bearer {{ access-token }}" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "frequency": "monthly",
+    "type": "returns",
+    "format": "decimal",
+    "returns": [
+      {"date": "2024-01-31", "value": 0.012},
+      {"date": "2024-02-29", "value": -0.004}
+    ]
+  }'
+
+{
+  "id": 9012,
+  "mode": "replace",
+  "status": "pending",
+  "frequency": "monthly",
+  "type": "returns",
+  "format": "decimal",
+  "created": "2026-12-23T18:30:00Z",
+  "decided_at": null,
+  "last_return_date": null,
+  "messages": []
+}
+```
+
+> Add or correct dates
+
+```shell
+curl -X POST "https://backend.stratifi.com/api/v1/securities/ticker/CX_HRDI/returns/append/" \
+  -H "Authorization: Bearer {{ access-token }}" \
+  -H "Content-Type: application/json" \
+  -d '{"frequency": "monthly", "type": "returns", "format": "decimal", "returns": [{"date": "2024-03-31", "value": 0.021}]}'
+```
+
+-request-type: POST
+
+-request-url: `/securities/{ticker|cusip}/<value>/returns/` (replace) or `/securities/{ticker|cusip}/<value>/returns/append/` (append)
+
+There are two ways to set returns, and you choose one by the URL:
+
+- **Replace** (`.../returns/`): the series you send becomes the security's whole series. **Published dates you leave out are deleted.** To keep the history, send it all.
+- **Append** (`.../returns/append/`): the dates you send are added, and a date already there is overwritten. No date is deleted.
+
+| Parameter     | Type   |          | Description |
+|---------------|--------|----------|-------------|
+| frequency     | string | Required | `daily` or `monthly` |
+| type          | string | Required | `returns` (period returns) or `prices` |
+| format        | string | Required for returns | `decimal` (`0.012`) or `percentage` (`1.2`) |
+| interpolation | string | Optional | `resample`, `beta` or `synthetic`: how a monthly or gappy series is filled to daily, as on the upload page |
+| returns       | list   | Required | One `{"date": "YYYY-MM-DD", "value": number}` per date; each date once |
+| advisor_id    | int    | Integration tokens only | The advisor to act as |
+
+The upload goes through the same flow as the StratiFi upload page, with its checks and rules (see [Custom Securities](#custom-securities)). At a firm that reviews returns, only users granted Bulk Update Returns can upload, and the upload waits for a manager to approve it. The review screen does not list the dates a replace deletes: check the series before you send it.
+
+**Response:** `202` with the upload. It is processed in the background; follow it with [Get a returns upload](#get-a-returns-upload). A bad row answers `400` and names the row, for example `returns[1].date`, or "Row 3 repeats the date 2024-01-31 of row 1". Another upload of the same security still in progress also answers `400`.
+
+### Get a returns upload
+
+> Get a returns upload
+
+```shell
+curl "https://backend.stratifi.com/api/v1/securities/ticker/CX_HRDI/returns/uploads/9012/" \
+  -H "Authorization: Bearer {{ access-token }}"
+```
+
+-request-type: GET
+
+-request-url: `/securities/{ticker|cusip}/<value>/returns/uploads/<id>/`
+
+Where an upload is. Only uploads made at your firm are found.
+
+| Field            | Description |
+|------------------|-------------|
+| id               | The upload id |
+| mode             | `replace` or `append` |
+| status           | `pending` and `processing` while it is processed; `draft` while it waits for review; `approved`, then `published`, once approved; `processed` when published without review; `rejected` or `failed` otherwise |
+| frequency, type, format | As sent |
+| created          | When it was sent |
+| decided_at       | When a reviewer approved or rejected it |
+| last_return_date | The last date of the series it publishes |
+| messages         | Warnings and errors from processing, each with a `code` and a `type` (`warning` or `error`) |
+
+Once the upload is `published` or `processed`, read the series with [Get security returns](#get-security-returns).
 
