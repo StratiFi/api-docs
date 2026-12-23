@@ -1,7 +1,7 @@
 # Changelog
 
 - 1.27.0 (2026-12-23)
-  - Add read-only [Integrations](#integrations): `/integrations/` (list and get by id) with the provider, the sync status and the last syncs, and `/integrations/<integration_id>/runs/` with the history of the syncs: when each one ran, what started it, how it ended, how many records it created, updated and deleted, and why it failed.
+  - Add read-only [Integrations](#integrations): `/integrations/` (list and get by id) with the provider, the sync status and the last syncs, and `/integrations/<integration_id>/runs/` with the history of the syncs: when each one ran, what started it, how it ended, how many records it created, updated and deleted, and why it failed. `/integrations/runs/` lists the runs of every integration. Both lists filter by `company`.
 - 1.26.0 (2026-12-08)
   - Add [Returns](#returns): `GET .../returns/` on securities (by ticker or cusip), accounts, models, households and investors, with `start`, `end`, `frequency` and, for portfolios, `management_fee`. Households and investors combine their accounts into one portfolio.
 - 1.25.0 (2026-11-30)
