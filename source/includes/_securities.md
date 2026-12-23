@@ -124,7 +124,7 @@ The rules are the StratiFi app's:
 - a manager manages every custom security of the firm;
 - any other advisor reaches them only when the firm allows advisors to manage custom securities, and can update only the ones they created;
 - every write needs the `write` scope;
-- an integration token acts as an advisor: send `advisor_id` (in the body of a write, in the query string of a list). It must name an advisor of a firm the token can write to; otherwise the request answers `404`.
+- an integration token acts as an advisor: send `advisor_id` (in the body of a write, in the query string of a list). Without it the request answers `400`. It must name an active advisor of a firm the token can read (to list) or write to (to create or update); otherwise the request answers `404`.
 
 A request outside these rules answers `403`, and so does an update to a market security or an SMA. Another firm's custom security answers `404`, like an unknown symbol.
 
@@ -143,7 +143,7 @@ curl "https://backend.stratifi.com/api/v1/securities/custom/" \
   "results": [
     {
       "id": 51234,
-      "ticker": "CX_HRDI",
+      "ticker": "CX_ABC_HRDI",
       "ticker_name": "Harbor Diversified",
       "is_custom": true,
       …
@@ -185,7 +185,7 @@ curl -X POST "https://backend.stratifi.com/api/v1/securities/custom/" \
 
 {
   "id": 51234,
-  "ticker": "CX_HRDI",
+  "ticker": "CX_ABC_HRDI",
   "ticker_name": "Harbor Diversified",
   "type": "Equity",
   "subtype": "US",
@@ -201,7 +201,7 @@ curl -X POST "https://backend.stratifi.com/api/v1/securities/custom/" \
 
 | Parameter      | Type   |          | Description |
 |----------------|--------|----------|-------------|
-| ticker         | string | Required | Ticker. StratiFi adds your firm's custom prefix (`HRDI` is saved as `CX_HRDI`); a ticker your firm already has answers `400`. It cannot change later |
+| ticker         | string | Required | Ticker. StratiFi adds your firm's custom prefix (`HRDI` is saved as, e.g., `CX_ABC_HRDI`); a ticker that already exists in StratiFi answers `400`. It cannot change later |
 | ticker_name    | string | Optional | Name |
 | cusip          | string | Optional | CUSIP |
 | type           | string | Optional | Type name, as the security object shows it (`Equity`); case is ignored |
@@ -219,7 +219,7 @@ curl -X POST "https://backend.stratifi.com/api/v1/securities/custom/" \
 > Update a custom security
 
 ```shell
-curl -X PATCH "https://backend.stratifi.com/api/v1/securities/ticker/CX_HRDI/" \
+curl -X PATCH "https://backend.stratifi.com/api/v1/securities/ticker/CX_ABC_HRDI/" \
   -H "Authorization: Bearer {{ access-token }}" \
   -H "Content-Type: application/json" \
   -d '{"ticker_name": "Harbor Diversified II", "management_fee": 0.006}'
@@ -229,7 +229,9 @@ curl -X PATCH "https://backend.stratifi.com/api/v1/securities/ticker/CX_HRDI/" \
 
 -request-url: `/securities/ticker/<ticker>/` or `/securities/cusip/<cusip>/`
 
-Only the fields you send change. The fields are the ones of [create](#create-a-custom-security); sending a different `ticker` answers `400`, since a ticker cannot change.
+Only the fields you send change. The fields are the ones of [create](#create-a-custom-security); sending a different `ticker` answers `400`, since a ticker cannot change. To clear a type, subtype or sector, send `null` or `"-"`, the value the `GET` shows for an unset one.
+
+A CUSIP can be shared by more than one security you can see, for example a custom security created with a market security's CUSIP. Looking it up by that CUSIP answers `400`; use the ticker.
 
 **Response:** `200` with the updated [security object](#securities).
 
