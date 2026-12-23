@@ -1,7 +1,7 @@
 # Changelog
 
 - 1.32.0 (2026-12-23)
-  - Add read-only [Integrations](#integrations): `/integrations/` (list and get by id) with the provider, the sync status and the last syncs, and `/integrations/<integration_id>/runs/` with the history of the syncs: when each one ran, how it ended, how many records it created, updated and deleted, and why it failed.
+  - Add read-only [Integrations](#integrations): `/integrations/` (list and get by id) with the provider, the sync status and the last syncs, and `/integrations/<integration_id>/runs/` with the history of the syncs: when each one ran, what started it, how it ended, how many records it created, updated and deleted, and why it failed.
 - 1.31.0 (2026-12-09)
   - Add [Investment Policy Statements](#investment-policy-statements): `POST /ips/` answers `201` with the IPS right away (no analytics run), taking a proposal's fields with an IPS template plus `ips_investment_objective` and `ips_account_objectives`. `GET /ips/<id>/` returns the portfolios, the snapshots of the target accounts and recommended models, the stated objectives, the investor's risk tolerance and the template's effective content. The list filters by `investor` and creation date.
 - 1.30.0 (2026-12-09)
