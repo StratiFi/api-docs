@@ -43,6 +43,7 @@ You see the same integrations as in the StratiFi app, and the disabled ones too:
 ```shell
 {
     "id": 90211,
+    "integration": 1204,
     "trigger": "scheduled",
     "triggered_by": null,
     "status": "succeeded",
@@ -63,6 +64,7 @@ You see the same integrations as in the StratiFi app, and the disabled ones too:
 | Name                  | Type     | Description                                                                                   |
 |-----------------------|----------|-----------------------------------------------------------------------------------------------|
 | id                    | int      | Run ID                                                                                        |
+| integration           | int      | ID of the [integration](#integration-object-definition) that synced                           |
 | trigger               | string   | What started the run, one of [these triggers](#integration-run-triggers)                      |
 | triggered_by          | string   | Name of the person who started the run, or `StratiFi Support`; `null` when no person did, or when it is not known |
 | status                | string   | One of [these statuses](#integration-run-statuses)                                            |
@@ -140,6 +142,7 @@ Results are paginated: `page` and `page_size` (default 20, at most 100).
 
 | Name        | Type   | Description                                                                                                   |
 |-------------|--------|---------------------------------------------------------------------------------------------------------------|
+| company     | int    | ID of a [company](#companies): its own integrations, its advisors' and the ones attached to its advisors' investors |
 | enabled     | bool   | `true` or `false`                                                                                             |
 | sync_status | string | `healthy`, `warning`, `error` or `disabled`                                                                   |
 | ordering    | string | `id`, `last_sync`, `last_successful_sync`, `created` or `modified`; prefix `-` for descending. Default `id`   |
@@ -195,3 +198,25 @@ Returns the [runs](#integration-run-object-definition) newest first, paginated l
 | started_after, started_before | datetime | Started at or after / at or before (ISO 8601)    |
 
 An unknown `status` or `trigger` is rejected with a `400`.
+
+## List the runs of every integration
+
+> List the runs of every Integration
+
+```shell
+curl "https://backend.stratifi.com/api/v1/integrations/runs/?company=57&status=failed" \
+  -H "Authorization: Bearer {{ access-token }}"
+```
+
+-request-type: GET
+
+-request-url: `/integrations/runs/`
+
+Returns the [runs](#integration-run-object-definition) of all the integrations you see, newest first and paginated. It takes the filters of [the runs of an integration](#list-the-runs-of-an-integration), plus:
+
+| Name        | Type | Description                                                       |
+|-------------|------|-------------------------------------------------------------------|
+| company     | int  | ID of a [company](#companies), as in the list of integrations     |
+| integration | int  | ID of an integration                                              |
+
+A company or an integration you do not see returns no runs.
