@@ -117,7 +117,7 @@ curl "https://backend.stratifi.com/api/v1/securities/cusip/02079K305" \
 
 ## Custom Securities
 
-Custom securities are the securities your firm creates in StratiFi, such as a private fund or a firm strategy. Through the API you can list them, create one, update its basic info and set its returns. Underlying holdings are not set here yet.
+Custom securities are the securities your firm creates in StratiFi, such as a private fund or a firm strategy. Through the API you can list them, create one, update its basic info, set its returns and set its underlying holdings.
 
 The rules are the StratiFi app's:
 
@@ -323,4 +323,68 @@ Where an upload is. Only uploads made at your firm are found.
 | messages         | Warnings and errors from processing, each with a `code` and a `type` (`warning` or `error`) |
 
 Once the upload is `published` or `processed`, read the series with [Get security returns](#get-security-returns).
+
+### Get custom security holdings
+
+> Get custom security holdings
+
+```shell
+curl "https://backend.stratifi.com/api/v1/securities/ticker/CX_ABC_HRDI/holdings/" \
+  -H "Authorization: Bearer {{ access-token }}"
+
+{
+  "holdings": [
+    {"ticker": "MSFT", "cusip": "594918104", "name": "Microsoft Corp", "weight": "60.0000"},
+    {"ticker": "AAPL", "cusip": "037833100", "name": "Apple Inc", "weight": "40.0000"}
+  ]
+}
+```
+
+-request-type: GET
+
+-request-url: `/securities/ticker/<ticker>/holdings/` or `/securities/cusip/<cusip>/holdings/`
+
+The security's underlying holdings, largest first. `weight` is a percent of the security (`40` is 40%). A security without holdings answers an empty list.
+
+### Set custom security holdings
+
+> Set custom security holdings
+
+```shell
+curl -X PUT "https://backend.stratifi.com/api/v1/securities/ticker/CX_ABC_HRDI/holdings/" \
+  -H "Authorization: Bearer {{ access-token }}" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "holdings": [
+      {"ticker": "MSFT", "weight": 60},
+      {"cusip": "037833100", "weight": 40}
+    ]
+  }'
+```
+
+-request-type: PUT
+
+-request-url: `/securities/ticker/<ticker>/holdings/` or `/securities/cusip/<cusip>/holdings/`
+
+The holdings you send replace **all** the security's holdings: a holding you leave out is removed. StratiFi then recomputes the security's PRISM score, as it does for an upload in the app.
+
+| Parameter  | Type   |          | Description |
+|------------|--------|----------|-------------|
+| holdings   | list   | Required | At least one row |
+| ticker     | string | One of ticker or cusip | Ticker of the holding |
+| cusip      | string | One of ticker or cusip | CUSIP of the holding. Sent with a ticker, both must name the same security |
+| weight     | number | Required | Percent of the security (`40` is 40%). The weights must add up to 100%, within 1 point |
+| advisor_id | int    | Integration tokens only | The advisor to act as |
+
+Each row must name exactly one security you can see: a market security or one of your firm's custom securities. A row that does not answers `400` and names the row, for example "Row 2: No security has the ticker NOPE.", and nothing is written. The same happens for:
+
+- a ticker and a CUSIP that name different securities;
+- a CUSIP that more than one security has (send the ticker);
+- a row with neither a ticker nor a CUSIP;
+- the same security in two rows;
+- weights that do not add up to 100%.
+
+The [rules](#custom-securities) are the same as for updating a custom security; a market security answers `403`.
+
+**Response:** `200` with the holdings, as [Get custom security holdings](#get-custom-security-holdings) returns them.
 
