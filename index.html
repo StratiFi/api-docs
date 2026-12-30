@@ -598,6 +598,9 @@
                   <li>
                     <a href="#get-security-by-cusip" class="toc-h2 toc-link" data-title="Get security by cusip">Get security by cusip</a>
                   </li>
+                  <li>
+                    <a href="#custom-securities" class="toc-h2 toc-link" data-title="Custom Securities">Custom Securities</a>
+                  </li>
               </ul>
           </li>
           <li>
@@ -5791,7 +5794,7 @@ An advisor who is not a manager follows the same rules as in the StratiFi app:
 </tr>
 </tbody></table>
 <h1 id='securities'>Securities</h1>
-<p>Securities are read-only: look one up by ticker or by cusip; the lookup ignores case. You only find the securities you can see in the StratiFi app:</p>
+<p>Look a security up by ticker or by cusip; the lookup ignores case. Market securities are read-only; your firm&#39;s <a href="#custom-securities">custom securities</a> can also be listed, created and updated. You only find the securities you can see in the StratiFi app:</p>
 
 <ul>
 <li>every market security, and public or company-wide custom securities;</li>
@@ -6046,6 +6049,188 @@ An advisor who is not a manager follows the same rules as in the StratiFi app:
 <p>-request-type: GET</p>
 
 <p>-request-url: <code>/securities/cusip/&lt;cusip&gt;</code></p>
+<h2 id='custom-securities'>Custom Securities</h2>
+<p>Custom securities are the securities your firm creates in StratiFi, such as a private fund or a firm strategy. Through the API you can list them, create one and update its basic info. Returns and underlying holdings are not set here yet.</p>
+
+<p>The rules are the StratiFi app&#39;s:</p>
+
+<ul>
+<li>a manager manages every custom security of the firm;</li>
+<li>any other advisor reaches them only when the firm allows advisors to manage custom securities, and can update only the ones they created;</li>
+<li>every write needs the <code>write</code> scope;</li>
+<li>an integration token acts as an advisor: send <code>advisor_id</code> (in the body of a write, in the query string of a list). Without it the request answers <code>400</code>. It must name an active advisor of a firm the token can read (to list) or write to (to create or update); otherwise the request answers <code>404</code>.</li>
+</ul>
+
+<p>A request outside these rules answers <code>403</code>, and so does an update to a market security or an SMA. Another firm&#39;s custom security answers <code>404</code>, like an unknown symbol.</p>
+<h3 id='list-custom-securities'>List custom securities</h3>
+<blockquote>
+<p>List custom securities</p>
+</blockquote>
+<div class="highlight"><pre class="highlight shell tab-shell"><code>curl <span class="s2">"https://backend.stratifi.com/api/v1/securities/custom/"</span> <span class="se">\</span>
+  <span class="nt">-H</span> <span class="s2">"Authorization: Bearer {{ access-token }}"</span>
+
+<span class="o">{</span>
+  <span class="s2">"count"</span>: 1,
+  <span class="s2">"next"</span>: null,
+  <span class="s2">"previous"</span>: null,
+  <span class="s2">"results"</span>: <span class="o">[</span>
+    <span class="o">{</span>
+      <span class="s2">"id"</span>: 51234,
+      <span class="s2">"ticker"</span>: <span class="s2">"CX_ABC_HRDI"</span>,
+      <span class="s2">"ticker_name"</span>: <span class="s2">"Harbor Diversified"</span>,
+      <span class="s2">"is_custom"</span>: <span class="nb">true</span>,
+      …
+    <span class="o">}</span>
+  <span class="o">]</span>
+<span class="o">}</span>
+</code></pre></div>
+<p>-request-type: GET</p>
+
+<p>-request-url: <code>/securities/custom/</code></p>
+
+<p>Your firm&#39;s custom securities, newest first, as the app&#39;s Custom Securities page lists them. Each result is a <a href="#securities">security object</a>.</p>
+
+<table><thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead><tbody>
+<tr>
+<td>advisor_id</td>
+<td>int</td>
+<td>Integration tokens only: the advisor to act as. Required for them</td>
+</tr>
+<tr>
+<td>page</td>
+<td>int</td>
+<td>Page number</td>
+</tr>
+</tbody></table>
+<h3 id='create-a-custom-security'>Create a custom security</h3>
+<blockquote>
+<p>Create a custom security</p>
+</blockquote>
+<div class="highlight"><pre class="highlight shell tab-shell"><code>curl <span class="nt">-X</span> POST <span class="s2">"https://backend.stratifi.com/api/v1/securities/custom/"</span> <span class="se">\</span>
+  <span class="nt">-H</span> <span class="s2">"Authorization: Bearer {{ access-token }}"</span> <span class="se">\</span>
+  <span class="nt">-H</span> <span class="s2">"Content-Type: application/json"</span> <span class="se">\</span>
+  <span class="nt">-d</span> <span class="s1">'{
+    "ticker": "HRDI",
+    "ticker_name": "Harbor Diversified",
+    "cusip": "123456789",
+    "type": "Equity",
+    "subtype": "US",
+    "sector": "Large Cap",
+    "expense_ratio": 0.0075,
+    "management_fee": 0.005,
+    "description": "A firm strategy"
+  }'</span>
+
+<span class="o">{</span>
+  <span class="s2">"id"</span>: 51234,
+  <span class="s2">"ticker"</span>: <span class="s2">"CX_ABC_HRDI"</span>,
+  <span class="s2">"ticker_name"</span>: <span class="s2">"Harbor Diversified"</span>,
+  <span class="s2">"type"</span>: <span class="s2">"Equity"</span>,
+  <span class="s2">"subtype"</span>: <span class="s2">"US"</span>,
+  <span class="s2">"sector"</span>: <span class="s2">"Large Cap"</span>,
+  <span class="s2">"is_custom"</span>: <span class="nb">true</span>,
+  …
+<span class="o">}</span>
+</code></pre></div>
+<p>-request-type: POST</p>
+
+<p>-request-url: <code>/securities/custom/</code></p>
+
+<table><thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th></th>
+<th>Description</th>
+</tr>
+</thead><tbody>
+<tr>
+<td>ticker</td>
+<td>string</td>
+<td>Required</td>
+<td>Ticker. StratiFi adds your firm&#39;s custom prefix (<code>HRDI</code> is saved as, e.g., <code>CX_ABC_HRDI</code>); a ticker that already exists in StratiFi answers <code>400</code>. It cannot change later</td>
+</tr>
+<tr>
+<td>ticker_name</td>
+<td>string</td>
+<td>Optional</td>
+<td>Name</td>
+</tr>
+<tr>
+<td>cusip</td>
+<td>string</td>
+<td>Optional</td>
+<td>CUSIP</td>
+</tr>
+<tr>
+<td>type</td>
+<td>string</td>
+<td>Optional</td>
+<td>Type name, as the security object shows it (<code>Equity</code>); case is ignored</td>
+</tr>
+<tr>
+<td>subtype</td>
+<td>string</td>
+<td>Optional</td>
+<td>Subtype name (<code>US</code>)</td>
+</tr>
+<tr>
+<td>sector</td>
+<td>string</td>
+<td>Optional</td>
+<td>Sector name (<code>Large Cap</code>)</td>
+</tr>
+<tr>
+<td>expense_ratio</td>
+<td>number</td>
+<td>Optional</td>
+<td>Decimal fraction (<code>0.0075</code> is 0.75%)</td>
+</tr>
+<tr>
+<td>management_fee</td>
+<td>number</td>
+<td>Optional</td>
+<td>Decimal fraction</td>
+</tr>
+<tr>
+<td>description</td>
+<td>string</td>
+<td>Optional</td>
+<td>Long description</td>
+</tr>
+<tr>
+<td>advisor_id</td>
+<td>int</td>
+<td>Integration tokens only</td>
+<td>The advisor to act as</td>
+</tr>
+</tbody></table>
+
+<p><strong>Response:</strong> <code>201</code> with the new <a href="#securities">security object</a>. A field that fails validation answers <code>400</code> and names the field, for example an unknown type name.</p>
+<h3 id='update-a-custom-security'>Update a custom security</h3>
+<blockquote>
+<p>Update a custom security</p>
+</blockquote>
+<div class="highlight"><pre class="highlight shell tab-shell"><code>curl <span class="nt">-X</span> PATCH <span class="s2">"https://backend.stratifi.com/api/v1/securities/ticker/CX_ABC_HRDI/"</span> <span class="se">\</span>
+  <span class="nt">-H</span> <span class="s2">"Authorization: Bearer {{ access-token }}"</span> <span class="se">\</span>
+  <span class="nt">-H</span> <span class="s2">"Content-Type: application/json"</span> <span class="se">\</span>
+  <span class="nt">-d</span> <span class="s1">'{"ticker_name": "Harbor Diversified II", "management_fee": 0.006}'</span>
+</code></pre></div>
+<p>-request-type: PATCH</p>
+
+<p>-request-url: <code>/securities/ticker/&lt;ticker&gt;/</code> or <code>/securities/cusip/&lt;cusip&gt;/</code></p>
+
+<p>Only the fields you send change. The fields are the ones of <a href="#create-a-custom-security">create</a>; sending a different <code>ticker</code> answers <code>400</code>, since a ticker cannot change. To clear a type, subtype or sector, send <code>null</code> or <code>&quot;-&quot;</code>, the value the <code>GET</code> shows for an unset one.</p>
+
+<p>A CUSIP can be shared by more than one security you can see, for example a custom security created with a market security&#39;s CUSIP. Looking it up by that CUSIP answers <code>400</code>; use the ticker.</p>
+
+<p><strong>Response:</strong> <code>200</code> with the updated <a href="#securities">security object</a>.</p>
 <h1 id='returns'>Returns</h1>
 <p>The return series of a security, or of a portfolio (an account, a model, a household or an investor), over a date range. Every resource answers <code>GET .../returns/</code> with the same query parameters and the same response.</p>
 
@@ -6509,6 +6694,11 @@ An advisor who is not a manager follows the same rules as in the StratiFi app:
 <p>Returns a <a href="#surveillance-exception-object-definition">surveillance exception object</a>, or <code>404</code> when it does not exist or is not visible to you.</p>
 <h1 id='changelog'>Changelog</h1>
 <ul>
+<li>1.27.0 (unreleased)
+
+<ul>
+<li>Add <a href="#custom-securities">Custom Securities</a>: list your firm&#39;s custom securities, create one and update its basic info (<code>GET</code> and <code>POST /securities/custom/</code>, <code>PATCH /securities/{ticker|cusip}/&lt;value&gt;/</code>), with the app&#39;s permissions. Type, subtype and sector are sent by name.</li>
+</ul></li>
 <li>1.26.0 (2026-12-08)
 
 <ul>
