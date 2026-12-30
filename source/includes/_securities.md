@@ -240,7 +240,7 @@ A CUSIP can be shared by more than one security you can see, for example a custo
 > Replace the whole series
 
 ```shell
-curl -X POST "https://backend.stratifi.com/api/v1/securities/ticker/CX_HRDI/returns/" \
+curl -X POST "https://backend.stratifi.com/api/v1/securities/ticker/CX_ABC_HRDI/returns/" \
   -H "Authorization: Bearer {{ access-token }}" \
   -H "Content-Type: application/json" \
   -d '{
@@ -249,7 +249,8 @@ curl -X POST "https://backend.stratifi.com/api/v1/securities/ticker/CX_HRDI/retu
     "format": "decimal",
     "returns": [
       {"date": "2024-01-31", "value": 0.012},
-      {"date": "2024-02-29", "value": -0.004}
+      {"date": "2024-02-29", "value": -0.004},
+      {"date": "2024-03-31", "value": 0.021}
     ]
   }'
 
@@ -267,43 +268,54 @@ curl -X POST "https://backend.stratifi.com/api/v1/securities/ticker/CX_HRDI/retu
 }
 ```
 
-> Add or correct dates
+> Add or correct dates: corrects February and adds April
 
 ```shell
-curl -X POST "https://backend.stratifi.com/api/v1/securities/ticker/CX_HRDI/returns/append/" \
+curl -X POST "https://backend.stratifi.com/api/v1/securities/ticker/CX_ABC_HRDI/returns/append/" \
   -H "Authorization: Bearer {{ access-token }}" \
   -H "Content-Type: application/json" \
-  -d '{"frequency": "monthly", "type": "returns", "format": "decimal", "returns": [{"date": "2024-03-31", "value": 0.021}]}'
+  -d '{
+    "frequency": "monthly",
+    "type": "returns",
+    "format": "decimal",
+    "returns": [
+      {"date": "2024-02-29", "value": -0.002},
+      {"date": "2024-04-30", "value": 0.007}
+    ]
+  }'
 ```
 
 -request-type: POST
 
 -request-url: `/securities/{ticker|cusip}/<value>/returns/` (replace) or `/securities/{ticker|cusip}/<value>/returns/append/` (append)
 
-There are two ways to set returns, and you choose one by the URL:
+The URL decides what happens to the returns already published. The body is the same for both:
 
-- **Replace** (`.../returns/`): the series you send becomes the security's whole series. **Published dates you leave out are deleted.** To keep the history, send it all.
-- **Append** (`.../returns/append/`): the dates you send are added, and a date already there is overwritten. No date is deleted.
+| URL | Mode | What it does |
+|-----|------|--------------|
+| `.../returns/` | Replace | The series you send becomes the security's whole series. **Published dates you leave out are deleted.** To keep the history, send it all. |
+| `.../returns/append/` | Append | The dates you send are added, and a date already there is overwritten. No date is deleted. Use it to send each new month. |
+
+StratiFi stores daily returns. A monthly series is converted to daily with the security's benchmark, so each day follows the benchmark and each month compounds to the return you sent. On append, the months you send are converted together with the months already published, and only the months you send are written.
 
 | Parameter     | Type   |          | Description |
 |---------------|--------|----------|-------------|
 | frequency     | string | Required | `daily` or `monthly` |
 | type          | string | Required | `returns` (period returns) or `prices` |
 | format        | string | Required for returns | `decimal` (`0.012`) or `percentage` (`1.2`) |
-| interpolation | string | Optional | `resample`, `beta` or `synthetic`: how a monthly or gappy series is filled to daily, as on the upload page |
-| returns       | list   | Required | One `{"date": "YYYY-MM-DD", "value": number}` per date; each date once |
+| returns       | list   | Required | One `{"date": "YYYY-MM-DD", "value": number}` per date; each date once, and one row a month in a monthly series |
 | advisor_id    | int    | Integration tokens only | The advisor to act as |
 
-The upload goes through the same flow as the StratiFi upload page, with its checks and rules (see [Custom Securities](#custom-securities)). At a firm that reviews returns, only users granted Bulk Update Returns can upload, and the upload waits for a manager to approve it. The review screen does not list the dates a replace deletes: check the series before you send it.
+The upload goes through the same flow as the StratiFi upload page, with its checks and rules (see [Custom Securities](#custom-securities)). At a firm that reviews returns, only users granted Bulk Update Returns can upload, and the upload waits for a manager to approve it; the review screen warns that a replace deletes the published dates it does not hold. At a firm that does not review returns, a replace is published at once and cannot be undone: check the series before you send it.
 
-**Response:** `202` with the upload. It is processed in the background; follow it with [Get a returns upload](#get-a-returns-upload). A bad row answers `400` and names the row, for example `returns[1].date`, or "Row 3 repeats the date 2024-01-31 of row 1". Another upload of the same security still in progress also answers `400`.
+**Response:** `202` with the upload. It is processed in the background; follow it with [Get a returns upload](#get-a-returns-upload). A bad row answers `400` and names the row, for example `returns[1].date`, or "Row 3 repeats the date 2024-01-31 of row 1". A monthly series with two rows in one month answers `400`, and so does a `daily` series of three rows or more with each row in a month of its own, since that is a monthly series: send `frequency` `monthly`. While an earlier upload of the same security is `pending`, `processing`, `draft` (waiting for review) or `approved` and not yet published, a new one answers `400`: at a firm that reviews returns, a manager has to approve or reject the earlier upload first.
 
 ### Get a returns upload
 
 > Get a returns upload
 
 ```shell
-curl "https://backend.stratifi.com/api/v1/securities/ticker/CX_HRDI/returns/uploads/9012/" \
+curl "https://backend.stratifi.com/api/v1/securities/ticker/CX_ABC_HRDI/returns/uploads/9012/" \
   -H "Authorization: Bearer {{ access-token }}"
 ```
 
