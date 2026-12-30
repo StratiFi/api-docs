@@ -117,7 +117,7 @@ curl "https://backend.stratifi.com/api/v1/securities/cusip/02079K305" \
 
 ## Custom Securities
 
-Custom securities are the securities your firm creates in StratiFi, such as a private fund or a firm strategy. Through the API you can list them, create one and update its basic info. Returns and underlying holdings are not set here yet.
+Custom securities are the securities your firm creates in StratiFi, such as a private fund or a firm strategy. Through the API you can list them, create one, update its basic info and set its returns. Underlying holdings are not set here yet.
 
 The rules are the StratiFi app's:
 
@@ -234,4 +234,107 @@ Only the fields you send change. The fields are the ones of [create](#create-a-c
 A CUSIP can be shared by more than one security you can see, for example a custom security created with a market security's CUSIP. Looking it up by that CUSIP answers `400`; use the ticker.
 
 **Response:** `200` with the updated [security object](#securities).
+
+### Set custom security returns
+
+> Replace the whole series
+
+```shell
+curl -X POST "https://backend.stratifi.com/api/v1/securities/ticker/CX_ABC_HRDI/returns/" \
+  -H "Authorization: Bearer {{ access-token }}" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "frequency": "monthly",
+    "type": "returns",
+    "format": "decimal",
+    "returns": [
+      {"date": "2024-01-31", "value": 0.012},
+      {"date": "2024-02-29", "value": -0.004},
+      {"date": "2024-03-31", "value": 0.021}
+    ]
+  }'
+
+{
+  "id": 9012,
+  "mode": "replace",
+  "status": "pending",
+  "frequency": "monthly",
+  "type": "returns",
+  "format": "decimal",
+  "created": "2026-12-23T18:30:00Z",
+  "decided_at": null,
+  "last_return_date": null,
+  "messages": []
+}
+```
+
+> Add or correct dates: corrects February and adds April
+
+```shell
+curl -X POST "https://backend.stratifi.com/api/v1/securities/ticker/CX_ABC_HRDI/returns/append/" \
+  -H "Authorization: Bearer {{ access-token }}" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "frequency": "monthly",
+    "type": "returns",
+    "format": "decimal",
+    "returns": [
+      {"date": "2024-02-29", "value": -0.002},
+      {"date": "2024-04-30", "value": 0.007}
+    ]
+  }'
+```
+
+-request-type: POST
+
+-request-url: `/securities/{ticker|cusip}/<value>/returns/` (replace) or `/securities/{ticker|cusip}/<value>/returns/append/` (append)
+
+The URL decides what happens to the returns already published. The body is the same for both:
+
+| URL | Mode | What it does |
+|-----|------|--------------|
+| `.../returns/` | Replace | The series you send becomes the security's whole series. **Published dates you leave out are deleted.** To keep the history, send it all. |
+| `.../returns/append/` | Append | The dates you send are added, and a date already there is overwritten. No date is deleted. Use it to send each new month. |
+
+StratiFi stores daily returns. A monthly series is converted to daily with the security's benchmark, so each day follows the benchmark and each month compounds to the return you sent. On append, the months you send are converted together with the months already published, and only the months you send are written.
+
+| Parameter     | Type   |          | Description |
+|---------------|--------|----------|-------------|
+| frequency     | string | Required | `daily` or `monthly` |
+| type          | string | Required | `returns` (period returns) or `prices` |
+| format        | string | Required for returns | `decimal` (`0.012`) or `percentage` (`1.2`) |
+| returns       | list   | Required | One `{"date": "YYYY-MM-DD", "value": number}` per date; each date once, and one row a month in a monthly series |
+| advisor_id    | int    | Integration tokens only | The advisor to act as |
+
+The upload goes through the same flow as the StratiFi upload page, with its checks and rules (see [Custom Securities](#custom-securities)). At a firm that reviews returns, only users granted Bulk Update Returns can upload, and the upload waits for a manager to approve it; the review screen warns that a replace deletes the published dates it does not hold. At a firm that does not review returns, a replace is published at once and cannot be undone: check the series before you send it.
+
+**Response:** `202` with the upload. It is processed in the background; follow it with [Get a returns upload](#get-a-returns-upload). A bad row answers `400` and names the row, for example `returns[1].date`, or "Row 3 repeats the date 2024-01-31 of row 1". A monthly series with two rows in one month answers `400`, and so does a `daily` series of three rows or more with each row in a month of its own, since that is a monthly series: send `frequency` `monthly`. While an earlier upload of the same security is `pending`, `processing`, `draft` (waiting for review) or `approved` and not yet published, a new one answers `400`: at a firm that reviews returns, a manager has to approve or reject the earlier upload first.
+
+### Get a returns upload
+
+> Get a returns upload
+
+```shell
+curl "https://backend.stratifi.com/api/v1/securities/ticker/CX_ABC_HRDI/returns/uploads/9012/" \
+  -H "Authorization: Bearer {{ access-token }}"
+```
+
+-request-type: GET
+
+-request-url: `/securities/{ticker|cusip}/<value>/returns/uploads/<id>/`
+
+Where an upload is. Only uploads made at your firm are found.
+
+| Field            | Description |
+|------------------|-------------|
+| id               | The upload id |
+| mode             | `replace` or `append` |
+| status           | `pending` and `processing` while it is processed; `draft` while it waits for review; `approved`, then `published`, once approved; `processed` when published without review; `rejected` or `failed` otherwise |
+| frequency, type, format | As sent |
+| created          | When it was sent |
+| decided_at       | When a reviewer approved or rejected it |
+| last_return_date | The last date of the series it publishes |
+| messages         | Warnings and errors from processing, each with a `code` and a `type` (`warning` or `error`) |
+
+Once the upload is `published` or `processed`, read the series with [Get security returns](#get-security-returns).
 
