@@ -119,6 +119,7 @@
 | integration_link_updated_at | datetime                                           | Read only. Last time an integration updated the investor |
 | risk.scores      | [Scores Factors](#scores-factors)                             | Investor aggregated risk scores                       |
 | risk.media       | [Scores Media](#scores-media)                                 | Investor aggregated risk scores images                |
+| risk.scenarios   | List of [Stress Test Periods](#stress-test-periods)           | Investor stress test periods, without `risk`          |
 | tolerance.scores | [Scores Factors](#scores-factors)                             | Investor aggregated tolerance scores                  |
 | tolerance.media  | [Scores Media](#scores-factors)                               | Investor aggregated tolerance scores images           |
 | drift            | float                                                         | Investor drift score                                  |
@@ -391,6 +392,8 @@ curl "https://backend.stratifi.com/api/v1/investors/11/prism_aggregation/" -H "A
 {
   "scores": {…},
   "media": {…},
+  "status": "ready",
+  "scenarios": […]
 }
 ```
 
@@ -405,3 +408,4 @@ curl "https://backend.stratifi.com/api/v1/investors/11/prism_aggregation/" -H "A
 | scores | [Scores Factors](#scores-factors) | Risk score factors        |
 | media  | [Scores Images](#scores-media)    | Risk score factors images |
 | status | [Scores Status](#risk-statuses)   | Risk score status         |
+| scenarios | List of [Stress Test Periods](#stress-test-periods) | Stress test periods, without `risk` |
