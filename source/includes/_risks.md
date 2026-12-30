@@ -157,28 +157,52 @@ your site layout.
   ],
   "scenarios": [
       {
-          "risk": 8.8,
           "name": "Global Financial Crisis",
-          "end_date": "2009-2-1",
-          "start_date": "2007-2-1"
-      },
-      {
+          "start_date": "2007-10-01",
+          "end_date": "2009-03-31",
           "risk": 8.8,
-          "name": "2011 Euro Credit Crisis",
-          "end_date": "2012-1-1",
-          "start_date": "2010-1-1"
+          "portfolio_performance": -0.3127,
+          "market_performance": -0.4612
       },
       {
-          "risk": 8.1,
           "name": "2013 Taper Tantrum",
-          "end_date": "2014-6-1",
-          "start_date": "2012-6-1"
+          "start_date": "2013-01-01",
+          "end_date": "2013-12-31",
+          "risk": 8.1,
+          "portfolio_performance": 0.1894,
+          "market_performance": 0.3231
       },
       {
+          "name": "Q4 2018",
+          "start_date": "2018-10-01",
+          "end_date": "2018-12-31",
+          "risk": 7.9,
+          "portfolio_performance": -0.0911,
+          "market_performance": -0.1352
+      },
+      {
+          "name": "2019",
+          "start_date": "2019-01-01",
+          "end_date": "2019-12-31",
           "risk": 7.7,
-          "name": "2015-16 Market Selloff",
-          "end_date": "2017-1-1",
-          "start_date": "2015-1-1"
+          "portfolio_performance": 0.2046,
+          "market_performance": 0.3122
+      },
+      {
+          "name": "Coronavirus Pandemic",
+          "start_date": "2020-01-01",
+          "end_date": "2020-03-31",
+          "risk": 8.4,
+          "portfolio_performance": -0.1433,
+          "market_performance": -0.1943
+      },
+      {
+          "name": "2022",
+          "start_date": "2022-01-01",
+          "end_date": "2022-12-31",
+          "risk": null,
+          "portfolio_performance": null,
+          "market_performance": null
       }
   ]
 }
@@ -194,10 +218,28 @@ your site layout.
 | top_risk_attributions[].ticker_name | string                            | Risk attribution ticker description |
 | top_risk_attributions[].risk        | float                             | Risk attribution overall score      |
 | top_risk_attributions[].weight      | float                             | Risk attribution weight             |
-| scenarios[].name                    | string                            | Scenario name                       |
-| scenarios[].start_date              | string                            | Scenario start date                 |
-| scenarios[].end_date                | string                            | Scenario end date                   |
-| scenarios[].risk                    | float                             | Scenario overall risk               |
+| scenarios                           | List                              | [Stress test periods](#stress-test-periods) |
+
+## Stress Test Periods
+
+`scenarios` lists how the portfolio would have done in past market periods, with the same periods and figures as the
+Risk pages of the StratiFi app: the four standard periods, plus the extra ones (`Q4 2018`, `2022`) your firm has turned
+on, ordered by start date.
+
+| Name                              | Type           | Description                                                                                          |
+|-----------------------------------|----------------|------------------------------------------------------------------------------------------------------|
+| scenarios[].name                  | string         | Period name                                                                                          |
+| scenarios[].start_date            | string         | Period start date                                                                                    |
+| scenarios[].end_date              | string         | Period end date                                                                                      |
+| scenarios[].risk                  | float or null  | Overall risk score in the period. Accounts and models only: investors and households do not have it  |
+| scenarios[].portfolio_performance | float or null  | Return of the portfolio in the period, as a decimal fraction (`-0.1` is -10%)                        |
+| scenarios[].market_performance    | float or null  | Return of the market in the period, as a decimal fraction                                            |
+
+- A period without a result is listed with its dates and `null` values. `null` means no data; `0` is a real result.
+- A portfolio without a result for any period has an empty list.
+- For investors and households, a period uses the accounts that have a result for it.
+- The firm is the one of the advisor the token belongs to. For an integration token, it is the firm that owns the
+  account, model, investor or household.
 
 ## Tolerance Object Definition
 
